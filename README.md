@@ -67,6 +67,7 @@ browser ──► Next.js (localhost:3000) ──► Django (API_INTERNAL_URL)
 | Checkout | `/checkout` | `POST orders/place_order/` (delivery details + payment method) |
 | My orders | `/orders` | `GET orders/`, `POST orders/{id}/cancel/` |
 | Wishlist | `/wishlist` | `GET wishlists/mine/`, `POST wishlists/toggle/` |
+| Product comparison | `/compare` | Browser shortlist of up to 3 products; details load from `GET products/{slug}/` |
 | Admin dashboard | `/admin`, `/admin/orders`, `/admin/products` | `GET orders/stats/`, `POST orders/{id}/set-status/` (staff only) |
 
 Placing an order checks and reduces stock inside one database transaction; cancelling a pending order puts the stock back. The demo account logins are listed in `backend/apps/users/management/commands/create_demo_accounts.py`.
