@@ -5,22 +5,62 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart, Clock, Eye, Star } from "lucide-react";
 import type { Product } from "@/features/products/types/product";
+import { ApiError } from "@/lib/api/client";
+import { useAuth } from "@/features/auth/AuthProvider";
+import AuthModal from "@/features/auth/components/AuthModal";
+import { useCart } from "@/features/cart/CartProvider";
 
 const ProductCard = ({ product }: { product: Product }) => {
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const { user } = useAuth();
+  const { addToCart, toggleWishlist, wishlistIds } = useCart();
   const [isHovered, setIsHovered] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [adding, setAdding] = useState(false);
+  const isWishlisted = wishlistIds.has(product.id);
   const href = product.slug ? `/products/${product.slug}` : "/products";
 
   const formatPrice = (price: number) =>
-    `₹ ${price.toLocaleString("en-IN")}.00`;
+    `NRs. ${price.toLocaleString("en-IN")}`;
+
+  const flash = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice(""), 2500);
+  };
+
+  const handleAddToCart = async () => {
+    if (!user) return setShowAuth(true);
+    setAdding(true);
+    try {
+      await addToCart(product.id, 1);
+      flash("Added to cart");
+    } catch (err) {
+      flash(err instanceof ApiError ? err.message : "Could not add to cart");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleWishlist = async () => {
+    if (!user) return setShowAuth(true);
+    try {
+      await toggleWishlist(product.id);
+    } catch {
+      flash("Could not update wishlist");
+    }
+  };
 
   const getStatusButton = () => {
     switch (product.status) {
       case "in-stock":
         return (
-          <button className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-3 rounded-lg transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center space-x-2 text-sm">
+          <button
+            onClick={handleAddToCart}
+            disabled={adding}
+            className="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-3 rounded-lg transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center space-x-2 text-sm disabled:opacity-60"
+          >
             <ShoppingCart className="w-4 h-4" />
-            <span>Add to Cart</span>
+            <span>{adding ? "Adding…" : "Add to Cart"}</span>
           </button>
         );
       case "out-of-stock":
@@ -64,7 +104,9 @@ const ProductCard = ({ product }: { product: Product }) => {
 
         {/* Wishlist Button */}
         <button
-          onClick={() => setIsWishlisted(!isWishlisted)}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={isWishlisted}
+          onClick={handleWishlist}
           className={`absolute top-10 right-2 p-1.5 rounded-full transition-all duration-300 z-10 ${
             isWishlisted
               ? "bg-red-600 text-white hover:bg-red-700"
@@ -150,6 +192,11 @@ const ProductCard = ({ product }: { product: Product }) => {
         {/* Actions */}
         <div className="pt-2 space-y-2">
           {getStatusButton()}
+          {notice && (
+            <p role="status" className="text-center text-xs font-medium text-green-700">
+              {notice}
+            </p>
+          )}
           <label className="flex items-center space-x-1 text-xs text-gray-600 hover:text-red-600 cursor-pointer">
             <input
               type="checkbox"
@@ -159,6 +206,7 @@ const ProductCard = ({ product }: { product: Product }) => {
           </label>
         </div>
       </div>
+      {showAuth && <AuthModal isOpen onClose={() => setShowAuth(false)} initialMode="login" />}
     </div>
   );
 };

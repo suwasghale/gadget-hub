@@ -3,14 +3,15 @@
 import * as React from "react";
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { cn } from "@/lib/utils"; // helper from shadcn
 import {
   LayoutDashboard,
   Package,
   PlusCircle,
   ShoppingCart,
-  Users,
-  Settings,
+  Store,
   LogOut,
   Menu,
   X,
@@ -26,14 +27,18 @@ interface NavLink {
 const navLinks: NavLink[] = [
   { title: "Dashboard", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
   { title: "Products", href: "/admin/products", icon: <Package className="w-5 h-5" /> },
-  { title: "Add Product", href: "/admin/products/add", icon: <PlusCircle className="w-5 h-5" /> },
   { title: "Orders", href: "/admin/orders", icon: <ShoppingCart className="w-5 h-5" /> },
-  { title: "Users", href: "/admin/users", icon: <Users className="w-5 h-5" /> },
-  { title: "Settings", href: "/admin/settings", icon: <Settings className="w-5 h-5" /> },
+  { title: "Storefront", href: "/", icon: <Store className="w-5 h-5" /> },
 ];
+
+/** Adding products, users and settings is done in the Django admin. */
+const DJANGO_ADMIN_URL = "http://127.0.0.1:8000/admin/";
 
 export const AdminSidebar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useAuth();
 
   return (
     <>
@@ -75,19 +80,35 @@ export const AdminSidebar: React.FC = () => {
             <Link
               key={link.href}
               href={link.href}
-              className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
+              className={cn(
+                "flex items-center gap-3 px-4 py-2.5 rounded-lg text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors",
+                pathname === link.href && "bg-red-50 text-red-600"
+              )}
               onClick={() => setIsOpen(false)}
             >
               {link.icon}
               <span className="text-sm font-medium">{link.title}</span>
             </Link>
           ))}
+          <a
+            href={DJANGO_ADMIN_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
+          >
+            <PlusCircle className="w-5 h-5" />
+            <span className="text-sm font-medium">Add product (Django admin)</span>
+          </a>
         </nav>
 
         {/* Footer */}
         <div className="border-t px-4 py-4">
           <Button
             variant="ghost"
+            onClick={async () => {
+              await logout();
+              router.push("/");
+            }}
             className="w-full flex items-center gap-3 justify-start text-gray-700 hover:text-red-600 hover:bg-red-50"
           >
             <LogOut className="w-5 h-5" />

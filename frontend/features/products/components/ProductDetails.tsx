@@ -1,6 +1,8 @@
 "use client";
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useCart } from '@/features/cart/CartProvider';
 import {
   Star,
   Heart,
@@ -35,7 +37,10 @@ const ProductDetails = ({ product }: { product: ProductAPI }) => {
   const [activeTab, setActiveTab] = useState<'specifications' | 'reviews'>('specifications');
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const { addToCart, toggleWishlist, wishlistIds } = useCart();
+  const isWishlisted = wishlistIds.has(product.id);
+  const [cartMessage, setCartMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [adding, setAdding] = useState(false);
   const [userRating, setUserRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [reviewError, setReviewError] = useState('');
@@ -68,6 +73,35 @@ const ProductDetails = ({ product }: { product: ProductAPI }) => {
       setQuantity(prev => prev + 1);
     } else if (type === 'decrement' && quantity > 1) {
       setQuantity(prev => prev - 1);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    setCartMessage(null);
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+    setAdding(true);
+    try {
+      await addToCart(product.id, quantity);
+      setCartMessage({ ok: true, text: `${quantity} × ${product.name} added to your cart.` });
+    } catch (err) {
+      setCartMessage({ ok: false, text: err instanceof ApiError ? err.message : 'Could not add to cart.' });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleWishlist = async () => {
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+    try {
+      await toggleWishlist(product.id);
+    } catch {
+      setCartMessage({ ok: false, text: 'Could not update your wishlist.' });
     }
   };
 
@@ -202,8 +236,9 @@ const ProductDetails = ({ product }: { product: ProductAPI }) => {
 
                 <div className="flex space-x-3">
                   <button
-                    aria-label="Add to wishlist"
-                    onClick={() => setIsWishlisted(!isWishlisted)}
+                    aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                    aria-pressed={isWishlisted}
+                    onClick={handleWishlist}
                     className={`p-2 rounded-full transition-all duration-300 ${
                       isWishlisted
                         ? 'bg-red-100 text-red-600 hover:bg-red-200'
@@ -259,11 +294,23 @@ const ProductDetails = ({ product }: { product: ProductAPI }) => {
               </div>
 
               <button
-                disabled={!inStock}
+                disabled={!inStock || adding}
+                onClick={handleAddToCart}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 disabled:bg-gray-400 disabled:hover:translate-y-0"
               >
-                {inStock ? 'Add to Cart' : 'Out of Stock'}
+                {!inStock ? 'Out of Stock' : adding ? 'Adding…' : 'Add to Cart'}
               </button>
+              {cartMessage && (
+                <p
+                  role={cartMessage.ok ? 'status' : 'alert'}
+                  className={`rounded-lg px-4 py-2 text-sm ${cartMessage.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}
+                >
+                  {cartMessage.text}{' '}
+                  {cartMessage.ok && (
+                    <Link href="/cart" className="font-semibold underline">View cart</Link>
+                  )}
+                </p>
+              )}
             </div>
 
             {/* Delivery Options */}
