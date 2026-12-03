@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useCompare } from "@/features/compare/CompareProvider";
 import {
   ChevronDown,
   Menu,
@@ -31,6 +33,7 @@ interface MenuItem {
 type MenuData = Record<string, MenuItem>;
 
 const Navbar: React.FC = () => {
+  const { count } = useCompare();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -271,6 +274,9 @@ const Navbar: React.FC = () => {
                   </button>
                 </div>
               ))}
+              <Link href="/compare" className="ml-3 rounded-lg border border-white/50 px-3 py-2 text-sm font-semibold text-white hover:bg-white hover:text-red-700">
+                Compare{count > 0 ? ` (${count})` : ""}
+              </Link>
             </div>
           </div>
         </div>
@@ -320,6 +326,9 @@ const Navbar: React.FC = () => {
       {isMobile && isMobileMenuOpen && (
         <div className="lg:hidden absolute left-0 right-0 bg-white shadow-lg border-t max-h-screen overflow-y-auto">
           <div className="px-4 py-2">
+            <Link href="/compare" onClick={() => setIsMobileMenuOpen(false)} className="block border-b px-2 py-3 font-semibold text-red-700">
+              Compare products{count > 0 ? ` (${count})` : ""}
+            </Link>
             {Object.entries(menuData).map(([key, menu]) => (
               <div key={key} className="border-b last:border-b-0">
                 <button
