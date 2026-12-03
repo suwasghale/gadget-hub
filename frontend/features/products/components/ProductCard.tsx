@@ -9,15 +9,19 @@ import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/features/auth/AuthProvider";
 import AuthModal from "@/features/auth/components/AuthModal";
 import { useCart } from "@/features/cart/CartProvider";
+import { useCompare } from "@/features/compare/CompareProvider";
 
 const ProductCard = ({ product }: { product: Product }) => {
   const { user } = useAuth();
   const { addToCart, toggleWishlist, wishlistIds } = useCart();
+  const compare = useCompare();
   const [isHovered, setIsHovered] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [notice, setNotice] = useState("");
   const [adding, setAdding] = useState(false);
   const isWishlisted = wishlistIds.has(product.id);
+  const compareSlug = product.slug ?? "";
+  const isCompared = compareSlug ? compare.contains(compareSlug) : false;
   const href = product.slug ? `/products/${product.slug}` : "/products";
 
   const formatPrice = (price: number) =>
@@ -48,6 +52,20 @@ const ProductCard = ({ product }: { product: Product }) => {
     } catch {
       flash("Could not update wishlist");
     }
+  };
+
+  const handleCompare = () => {
+    if (!compareSlug) return;
+    if (isCompared) {
+      compare.remove(compareSlug);
+      flash("Removed from comparison");
+      return;
+    }
+    if (!compare.add(compareSlug)) {
+      flash("You can compare up to three products. Remove one to add another.");
+      return;
+    }
+    flash("Added to comparison");
   };
 
   const getStatusButton = () => {
@@ -200,10 +218,19 @@ const ProductCard = ({ product }: { product: Product }) => {
           <label className="flex items-center space-x-1 text-xs text-gray-600 hover:text-red-600 cursor-pointer">
             <input
               type="checkbox"
+              checked={isCompared}
+              disabled={!compare.ready || !compareSlug || (!isCompared && compare.count >= 3)}
+              onChange={handleCompare}
+              aria-label={`Compare ${product.name}`}
               className="w-3.5 h-3.5 text-red-600 border-gray-300 rounded focus:ring-red-500"
             />
             <span>Add to Compare</span>
           </label>
+          {compare.count > 0 && (
+            <Link href="/compare" className="inline-flex text-xs font-semibold text-red-700 hover:underline">
+              Compare selected ({compare.count})
+            </Link>
+          )}
         </div>
       </div>
       {showAuth && <AuthModal isOpen onClose={() => setShowAuth(false)} initialMode="login" />}
