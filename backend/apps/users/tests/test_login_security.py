@@ -14,7 +14,7 @@ class LoginSecurityAPITestCase(APITestCase):
             email="secure@example.com",
             password="CorrectPass123!"
         )
-        self.url = reverse("auth-login")
+        self.url = reverse("v1:auth-login")
 
     def test_failed_login_increments_attempts(self):
         for _ in range(3):

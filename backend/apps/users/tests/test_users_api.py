@@ -16,7 +16,7 @@ class UserMeAPITestCase(APITestCase):
             password="TestPass123!"
         )
 
-        self.me_url = reverse("profile-me")
+        self.me_url = reverse("v1:profile-me")
 
     def authenticate(self, user):
         """Helper method to authenticate using JWT"""

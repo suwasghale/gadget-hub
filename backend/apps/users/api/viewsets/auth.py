@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
@@ -130,6 +131,22 @@ class AuthViewSet(viewsets.GenericViewSet):
         identifier = serializer.validated_data["identifier"]
         password = serializer.validated_data["password"]
 
+        # A locked account cannot sign in until the lock expires.
+        candidate = User.objects.filter(
+            Q(username__iexact=identifier) | Q(email__iexact=identifier)
+        ).first()
+        if candidate and candidate.is_locked:
+            if candidate.lock_expires_at and candidate.lock_expires_at <= timezone.now():
+                candidate.is_locked = False
+                candidate.failed_login_attempts = 0
+                candidate.lock_expires_at = None
+                candidate.save(update_fields=["is_locked", "failed_login_attempts", "lock_expires_at"])
+            else:
+                return Response(
+                    {"message": "Account locked after too many failed attempts. Try again later."},
+                    status=403,
+                )
+
         user = authenticate(request, username=identifier, password=password)
 
         if not user:
@@ -137,6 +154,10 @@ class AuthViewSet(viewsets.GenericViewSet):
 
         if not user.is_active or not user.is_email_verified:
             return Response({"message": "Account inactive or unverified"}, status=403)
+
+        if user.failed_login_attempts:
+            user.failed_login_attempts = 0
+            user.save(update_fields=["failed_login_attempts"])
 
         login(request, user)
         refresh = RefreshToken.for_user(user)

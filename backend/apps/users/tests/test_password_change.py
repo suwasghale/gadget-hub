@@ -15,7 +15,7 @@ class ChangePasswordAPITestCase(APITestCase):
             email="test@example.com",
             password="OldPass123!"
         )
-        self.url = reverse("profile-change-password")
+        self.url = reverse("v1:password-change")
 
     def authenticate(self):
         refresh = RefreshToken.for_user(self.user)
