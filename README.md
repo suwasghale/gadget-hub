@@ -19,6 +19,7 @@ pip install -r requirements.txt
 cp .env.example .env            # set DB_ENGINE=sqlite to skip MySQL locally
 python manage.py migrate
 python manage.py seed_products  # optional: 8 demo laptops
+python manage.py create_demo_accounts  # optional: demo customer + demo staff (DEBUG only)
 python manage.py createsuperuser
 python manage.py runserver
 ```
@@ -57,6 +58,20 @@ browser ──► Next.js (localhost:3000) ──► Django (API_INTERNAL_URL)
 - **Server components call Django directly** through `serverApi()` in `frontend/lib/api/server.ts`. The home page's featured products and the product detail page are built this way.
 - **Signed-in state** comes from `useAuth()` (`frontend/features/auth/AuthProvider.tsx`), which loads `profile/me/` once when the page opens.
 - **Sign-up** sends a verification email that links to `/verify-email` on the frontend. Users can sign in only after verifying.
+
+## Shopping flow (storefront)
+
+| Page | Route | API used |
+| --- | --- | --- |
+| Cart | `/cart` | `GET carts/mine/`, `POST carts/update-item/`, `POST carts/remove/` |
+| Checkout | `/checkout` | `POST orders/place_order/` (delivery details + payment method) |
+| My orders | `/orders` | `GET orders/`, `POST orders/{id}/cancel/` |
+| Wishlist | `/wishlist` | `GET wishlists/mine/`, `POST wishlists/toggle/` |
+| Admin dashboard | `/admin`, `/admin/orders`, `/admin/products` | `GET orders/stats/`, `POST orders/{id}/set-status/` (staff only) |
+
+Placing an order checks and reduces stock inside one database transaction; cancelling a pending order puts the stock back. The demo account logins are listed in `backend/apps/users/management/commands/create_demo_accounts.py`.
+
+Run the backend tests with `python manage.py test apps` (from `backend/`).
 
 ## Structure
 
