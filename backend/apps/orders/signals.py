@@ -17,7 +17,7 @@ def create_refund_on_cancel(sender, instance, created, **kwargs):
          # instance.status == "cancelled": The handler checks if the updated order's status is "cancelled".
 
         # check if there's any completed payment for this order
-        completed_payments = instance.payment.filter(status="completed") 
+        completed_payments = instance.payments.filter(status="completed") 
 
         for payment in completed_payments:
             # create a refund record for each completed payment

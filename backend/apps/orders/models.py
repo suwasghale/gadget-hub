@@ -17,9 +17,22 @@ class Order(models.Model):
         settings.AUTH_USER_MODEL, 
         on_delete=models.CASCADE, 
         related_name="orders")
+    PAYMENT_METHOD_CHOICES = [
+        ("cod", "Cash on Delivery"),
+        ("khalti", "Khalti"),
+        ("esewa", "eSewa"),
+    ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     total_price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Delivery details entered at checkout
+    shipping_name = models.CharField(max_length=120, blank=True)
+    shipping_phone = models.CharField(max_length=20, blank=True)
+    shipping_address = models.CharField(max_length=255, blank=True)
+    shipping_city = models.CharField(max_length=80, blank=True)
+    payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD_CHOICES, default="cod")
+    note = models.TextField(blank=True)
 
     def __str__(self):
         return f"Order #{self.id} by {self.user.username}"
@@ -28,8 +41,8 @@ class Order(models.Model):
     @property 
     def total_paid(self):
         # sum of all completed payments minus refunded
-        completed = self.payment.filter(status="completed").aggregate(total=models.Sum('amount'))['total'] or 0
-        refunded = self.payment.filter(status="refunded").aggregate(total=models.Sum('amount'))['total'] or 0
+        completed = self.payments.filter(status="completed").aggregate(total=models.Sum('amount'))['total'] or 0
+        refunded = self.payments.filter(status="refunded").aggregate(total=models.Sum('amount'))['total'] or 0
         return completed - refunded
     
     # balance still due or to be paid.

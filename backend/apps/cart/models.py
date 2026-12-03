@@ -49,4 +49,4 @@ class CartItem(models.Model):
         How it works: It multiplies the price of the related Product (self.product.price) by the quantity of the item (self.quantity) to get the subtotal for that specific line item.
         Benefits: This value is always computed on the fly. You don't need to save the subtotal in the database, reducing redundancy and ensuring consistency if the product's price changes.
         """
-        return self.product.price * self.quantity
+        return self.product.final_price * self.quantity

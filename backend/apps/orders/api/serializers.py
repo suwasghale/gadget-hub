@@ -29,6 +29,12 @@ class OrderSerializer(serializers.ModelSerializer):
             "balance_due",
             "is_fully_paid",
             "created_at",
+            "shipping_name",
+            "shipping_phone",
+            "shipping_address",
+            "shipping_city",
+            "payment_method",
+            "note",
             "items",
         ]
         read_only_fields = [
@@ -53,7 +59,7 @@ class PaymentInlineSerializer(serializers.ModelSerializer):
 class OrderDetailSerializer(OrderSerializer):
     """Extends OrderSerializer with related payments"""
 
-    payments = PaymentInlineSerializer(many=True, source="payment", read_only=True)
+    payments = PaymentInlineSerializer(many=True, read_only=True)
 
     class Meta(OrderSerializer.Meta):
         fields = OrderSerializer.Meta.fields + ["payments"]

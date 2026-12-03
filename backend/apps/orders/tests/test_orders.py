@@ -8,6 +8,13 @@ from apps.orders.models import Order, OrderItem
 
 User = get_user_model()
 
+CHECKOUT = {
+    "shipping_name": "Test User",
+    "shipping_phone": "9800000000",
+    "shipping_address": "New Road",
+    "shipping_city": "Kathmandu",
+}
+
 
 class OrderIntegrationTest(APITestCase):
     def setUp(self):
@@ -21,10 +28,10 @@ class OrderIntegrationTest(APITestCase):
 
         # Create sample products
         self.product1 = Product.objects.create(
-            name="Product 1", price=100, category = self.category
+            name="Product 1", price=100, stock=10, category = self.category, vendor=self.user
             )
         self.product2 = Product.objects.create(
-            name="Product 2", price=200, category = self.category
+            name="Product 2", price=200, stock=10, category = self.category, vendor=self.user
             )
 
         # Create a cart for this user
@@ -39,7 +46,7 @@ class OrderIntegrationTest(APITestCase):
 
         # Place order
         url = reverse("order-place-order")  # matches @action in OrderViewSet
-        response = self.client.post(url)
+        response = self.client.post(url, CHECKOUT, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(Order.objects.count(), 1)
@@ -55,7 +62,7 @@ class OrderIntegrationTest(APITestCase):
         """Should fail if cart is empty"""
 
         url = reverse("order-place-order")
-        response = self.client.post(url)
+        response = self.client.post(url, CHECKOUT, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("Cart is empty", response.data["detail"])
