@@ -4,17 +4,23 @@ Load a small demo catalogue so the storefront has something to show locally.
     python manage.py seed_products
 
 Safe to run more than once: rows are matched by SKU and updated in place.
+Product photos come from seed_images/<SKU>_<n>.jpg (Wikimedia Commons, see
+IMAGE_CREDITS.md there). They are attached only when a product has none yet;
+pass --reset-images to replace them.
 """
 
 from decimal import Decimal
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.products.models import Category, Product, ProductSpecification
+from apps.products.models import Category, Product, ProductImage, ProductSpecification
 
 DEMO_VENDOR_EMAIL = "store@gadgethub.local"
+IMAGE_DIR = Path(__file__).resolve().parent / "seed_images"
 
 LAPTOPS = [
     {
@@ -95,6 +101,13 @@ LAPTOPS = [
 class Command(BaseCommand):
     help = "Create or update a demo catalogue of laptops for local development."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset-images",
+            action="store_true",
+            help="Delete existing product photos and attach the seed photos again.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
         User = get_user_model()
@@ -130,7 +143,31 @@ class Command(BaseCommand):
                 ProductSpecification.objects.update_or_create(
                     product=product, key=key, defaults={"value": value}
                 )
+            self.attach_images(product, reset=options["reset_images"])
 
         self.stdout.write(
             self.style.SUCCESS(f"Seeded {len(LAPTOPS)} products in '{laptops.name}'.")
         )
+
+    def attach_images(self, product, reset=False):
+        photos = sorted(IMAGE_DIR.glob(f"{product.sku}_*.jpg"))
+        if not photos:
+            return
+        if reset:
+            for image in product.gallery.all():
+                image.image.delete(save=False)
+                image.delete()
+            if product.thumbnail:
+                product.thumbnail.delete(save=True)
+        # The first photo is the thumbnail; the detail page shows it first and
+        # then the gallery, so the gallery holds only the extra angles.
+        name = product.sku.lower()
+        if not product.thumbnail:
+            with photos[0].open("rb") as fh:
+                product.thumbnail.save(f"{name}.jpg", File(fh), save=True)
+        if not product.gallery.exists():
+            for index, path in enumerate(photos[1:], start=2):
+                with path.open("rb") as fh:
+                    image = ProductImage(product=product)
+                    image.image.save(f"{name}_{index}.jpg", File(fh), save=False)
+                    image.save()

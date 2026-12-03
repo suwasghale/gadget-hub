@@ -18,7 +18,7 @@ python -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # set DB_ENGINE=sqlite to skip MySQL locally
 python manage.py migrate
-python manage.py seed_products  # optional: 8 demo laptops
+python manage.py seed_products  # optional: 8 demo laptops with photos (add --reset-images to re-attach them)
 python manage.py create_demo_accounts  # optional: demo customer + demo staff (DEBUG only)
 python manage.py createsuperuser
 python manage.py runserver
